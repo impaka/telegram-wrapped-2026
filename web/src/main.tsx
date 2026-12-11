@@ -14,12 +14,17 @@ createRoot(rootElement).render(
 
 // Register the offline shell only in production builds, and only outside
 // Telegram: inside the Mini App webview the service worker adds nothing but
-// stale-asset risk.
-const isTelegram = Boolean((window as { Telegram?: { WebApp?: { initData?: string } } }).Telegram?.WebApp)
+// stale-asset risk. Presence of window.Telegram is not enough — the webview
+// script loads on the open web too; only a non-empty initData proves Telegram.
+const isTelegram = Boolean(
+  (window as { Telegram?: { WebApp?: { initData?: string } } }).Telegram?.WebApp?.initData,
+)
 if (import.meta.env.PROD && 'serviceWorker' in navigator && !isTelegram) {
-  window.addEventListener('load', () => {
+  const register = () => {
     navigator.serviceWorker.register('./sw.js').catch(() => {
       // Offline support is a progressive enhancement — ignore failures.
     })
-  })
+  }
+  if (document.readyState === 'complete') register()
+  else window.addEventListener('load', register, { once: true })
 }

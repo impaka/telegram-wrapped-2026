@@ -138,7 +138,18 @@ func (t *Telegram) api(method string, payload any, out any) error {
 func (t *Telegram) isSubscribed(channelID string, userID int64) (bool, error) {
 	var m member
 	err := t.api("getChatMember", map[string]any{"chat_id": channelID, "user_id": userID}, &m)
-	if err != nil { return false, err }
+	if err != nil {
+		// Telegram answers 400 PARTICIPANT_ID_INVALID for people who never met
+		// the channel, and 400 for a user it cannot resolve at all. Both mean
+		// "not a subscriber", not "membership is unknowable".
+		msg := err.Error()
+		if strings.Contains(msg, "PARTICIPANT_ID_INVALID") ||
+			strings.Contains(msg, "user not found") ||
+			strings.Contains(msg, "USER_ID_INVALID") {
+			return false, nil
+		}
+		return false, err
+	}
 	switch m.Status {
 	case "creator", "administrator", "member":
 		return true, nil

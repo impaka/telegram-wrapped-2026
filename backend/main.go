@@ -23,6 +23,7 @@ type Config struct {
 	ChannelID   string
 	ChannelURL  string
 	MiniAppURL  string
+	Host        string
 	Port        string
 	AllowedOrigin string
 }
@@ -64,16 +65,20 @@ func main() {
 		ChannelID: os.Getenv("REQUIRED_CHANNEL_ID"),
 		ChannelURL: os.Getenv("REQUIRED_CHANNEL_URL"),
 		MiniAppURL: os.Getenv("MINI_APP_URL"),
+		Host: os.Getenv("HOST"),
 		Port: os.Getenv("PORT"),
 		AllowedOrigin: os.Getenv("ALLOWED_ORIGIN"),
 	}
+	if cfg.Host == "" { cfg.Host = "127.0.0.1" }
 	if cfg.Port == "" { cfg.Port = "8080" }
 	if cfg.AllowedOrigin == "" { cfg.AllowedOrigin = "*" }
 	if cfg.BotToken == "" || cfg.ChannelID == "" || cfg.ChannelURL == "" || cfg.MiniAppURL == "" {
 		log.Fatal("Set BOT_TOKEN, REQUIRED_CHANNEL_ID, REQUIRED_CHANNEL_URL and MINI_APP_URL")
 	}
 
-	tg := &Telegram{token: cfg.BotToken, http: &http.Client{Timeout: 15 * time.Second}}
+	// The client must outlast getUpdates' 25s long-poll window, otherwise every
+	// poll aborts and the bot never sees an update.
+	tg := &Telegram{token: cfg.BotToken, http: &http.Client{Timeout: 50 * time.Second}}
 	go tg.poll(cfg)
 
 	mux := http.NewServeMux()
@@ -110,7 +115,7 @@ func main() {
 		writeJSON(w, http.StatusOK, map[string]any{"ok": true, "subscribed": true})
 	})
 
-	addr := ":" + cfg.Port
+	addr := cfg.Host + ":" + cfg.Port
 	log.Printf("Backend listening on %s", addr)
 	log.Fatal(http.ListenAndServe(addr, mux))
 }

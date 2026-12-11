@@ -1,0 +1,32 @@
+[Unit]
+Description=Telegram Wrapped bot and Mini App API
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=wrappedbot
+Group=wrappedbot
+WorkingDirectory=/srv/wrapped-bot
+EnvironmentFile=/srv/wrapped-bot/wrapped-bot.env
+ExecStart=/srv/wrapped-bot/wrapped-bot
+Restart=always
+RestartSec=3
+LimitNOFILE=65535
+
+# Бот пишет только в свой каталог.
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+RestrictNamespaces=true
+LockPersonality=true
+ReadWritePaths=/srv/wrapped-bot/data
+
+[Install]
+WantedBy=multi-user.target
